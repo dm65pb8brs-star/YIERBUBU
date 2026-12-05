@@ -26,7 +26,7 @@ jobs:
         run: npm ci
 
       - name: Build universal app bundle
-        run: npm run tauri build -- --target universal-apple-darwin --bundles app
+        run: npm run tauri:build -- --target universal-apple-darwin --bundles app
 
       - name: Package .app
         run: |
