@@ -1,0 +1,42 @@
+name: Build macOS App
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-macos:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: ./src-tauri -> target
+          key: macos-universal
+
+      - name: Install frontend deps
+        run: npm ci
+
+      - name: Build universal app bundle
+        run: npm run tauri build -- --target universal-apple-darwin --bundles app
+
+      - name: Package .app
+        run: |
+          set -euo pipefail
+          APP=$(find src-tauri/target/universal-apple-darwin/release/bundle/macos -maxdepth 1 -name "*.app" | head -n 1)
+          echo "app path: $APP"
+          ditto -c -k --sequesterRsrc --keepParent "$APP" YIERBUBU-mac-universal.zip
+          ls -lh YIERBUBU-mac-universal.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yierbubu-macos-universal
+          path: YIERBUBU-mac-universal.zip
